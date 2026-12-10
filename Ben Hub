@@ -1,10 +1,3 @@
---[[
-    Moon Cat Hub - الإصدار المتكامل v3.3 (النسخة العربية)
-    - إطار معاينة شفاف بحدود وزوايا تحديد عند التحريك أو تغيير الحجم (مطابق للصورة)
-    - عجلة ألوان مصححة الاتجاه 100% ومخفية في الإعدادات
-    - شاشة تحميل تتضمن بطاقة وصورة سكن اللاعب
-]]
-
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
@@ -26,6 +19,9 @@ local SocialLinks = {
     YouTube = "https://youtube.com/@mooncat",
 }
 
+local BubbleScriptImageUrl = "https://up6.cc/2026/12/179686199406551.jpg"
+local BubbleTitleText = "مون كات | v3.3"
+
 local function SafeSubUTF8(str, maxChars)
     if not str or str == "" then return "" end
     str = str:gsub("[\r\n]+", " ")
@@ -39,8 +35,15 @@ end
 local GameTitleText = "ماب روبلوكس"
 local GameDescText = "تجربة لعب جماعية"
 local GameIconAsset = "rbxassetid://10723407389"
-local PlayerHeadshot = Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
-local PlayerAvatarBust = Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.AvatarBust, Enum.ThumbnailSize.Size352x352)
+local PlayerHeadshot = "rbxassetid://10723407389"
+local PlayerAvatarBust = "rbxassetid://10723407389"
+
+pcall(function()
+    PlayerHeadshot = Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
+end)
+pcall(function()
+    PlayerAvatarBust = Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.AvatarBust, Enum.ThumbnailSize.Size352x352)
+end)
 
 task.spawn(function()
     local success, info = pcall(function()
@@ -56,7 +59,6 @@ task.spawn(function()
     end
 end)
 
--- تنظيف النسخ السابقة
 local ParentGui = (gethui and gethui()) or CoreGui or LocalPlayer:WaitForChild("PlayerGui")
 if ParentGui:FindFirstChild("MoonCatHubArabic") then
     ParentGui:FindFirstChild("MoonCatHubArabic"):Destroy()
@@ -68,7 +70,6 @@ ScreenGui.ResetOnSpawn = false
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = ParentGui
 
--- نظام الثيم والألوان الديناميكي
 local CurrentAccent = Color3.fromRGB(163, 230, 53)
 local AccentObjects = {
     ImageColor = {},
@@ -170,9 +171,172 @@ local function AddHoverEffect(button, normalColor, hoverColor)
     end)
 end
 
---------------------------------------------------------------------------------
--- 1. شاشة التحميل مع بطاقة وصورة سكن اللاعب (بدون خلفية سوداء معتمة)
---------------------------------------------------------------------------------
+local function LoadBubbleImage(imageLabel, fallbackAsset)
+    imageLabel.Image = fallbackAsset
+    if getcustomasset and writefile and request then
+        task.spawn(function()
+            local ok, res = pcall(function()
+                return request({Url = BubbleScriptImageUrl, Method = "GET"})
+            end)
+            if ok and res and res.Success and res.Body and #res.Body > 100 then
+                local fileName = "mooncat_bubble_preview.jpg"
+                pcall(function()
+                    writefile(fileName, res.Body)
+                    imageLabel.Image = getcustomasset(fileName)
+                end)
+            end
+        end)
+    else
+        pcall(function()
+            imageLabel.Image = BubbleScriptImageUrl
+        end)
+    end
+end
+
+-- الفقاعة العلوية العائمة
+local TopBubbleRoot = Instance.new("Frame")
+TopBubbleRoot.Name = "TopFloatingBubble"
+TopBubbleRoot.Size = UDim2.new(0, 224, 0, 56)
+TopBubbleRoot.AnchorPoint = Vector2.new(0.5, 0)
+TopBubbleRoot.Position = UDim2.new(0.5, 0, 0, 10)
+TopBubbleRoot.BackgroundTransparency = 1
+TopBubbleRoot.Visible = false
+TopBubbleRoot.ZIndex = 70
+TopBubbleRoot.Parent = ScreenGui
+
+local TopBubblePill = Instance.new("Frame")
+TopBubblePill.Name = "PillBar"
+TopBubblePill.Size = UDim2.new(1, 0, 0, 38)
+TopBubblePill.Position = UDim2.new(0, 0, 0, 0)
+TopBubblePill.BackgroundColor3 = Color3.fromRGB(22, 24, 30)
+TopBubblePill.BorderSizePixel = 0
+TopBubblePill.ZIndex = 71
+TopBubblePill.Parent = TopBubbleRoot
+local BubblePillStroke = ApplyCornerAndStroke(TopBubblePill, 19, CurrentAccent, 0.15)
+BubblePillStroke.Thickness = 1.4
+RegisterAccent(BubblePillStroke, "Stroke")
+
+local DragCrossHolder = Instance.new("Frame")
+DragCrossHolder.Size = UDim2.new(0, 28, 0, 28)
+DragCrossHolder.Position = UDim2.new(0, 8, 0.5, -14)
+DragCrossHolder.BackgroundTransparency = 1
+DragCrossHolder.ZIndex = 72
+DragCrossHolder.Parent = TopBubblePill
+
+local CrossH = Instance.new("Frame", DragCrossHolder)
+CrossH.Size = UDim2.new(0, 14, 0, 2)
+CrossH.Position = UDim2.new(0.5, -7, 0.5, -1)
+CrossH.BackgroundColor3 = Colors.TextWhite
+CrossH.BorderSizePixel = 0
+CrossH.ZIndex = 73
+
+local CrossV = Instance.new("Frame", DragCrossHolder)
+CrossV.Size = UDim2.new(0, 2, 0, 14)
+CrossV.Position = UDim2.new(0.5, -1, 0.5, -7)
+CrossV.BackgroundColor3 = Colors.TextWhite
+CrossV.BorderSizePixel = 0
+CrossV.ZIndex = 73
+
+local function MakeArrowTip(parent, sizeU, posU)
+    local tip = Instance.new("Frame", parent)
+    tip.Size = sizeU
+    tip.Position = posU
+    tip.BackgroundColor3 = Colors.TextWhite
+    tip.BorderSizePixel = 0
+    tip.ZIndex = 73
+    return tip
+end
+MakeArrowTip(DragCrossHolder, UDim2.new(0, 4, 0, 4), UDim2.new(0.5, -8, 0.5, -2))
+MakeArrowTip(DragCrossHolder, UDim2.new(0, 4, 0, 4), UDim2.new(0.5, 4, 0.5, -2))
+MakeArrowTip(DragCrossHolder, UDim2.new(0, 4, 0, 4), UDim2.new(0.5, -2, 0.5, -8))
+MakeArrowTip(DragCrossHolder, UDim2.new(0, 4, 0, 4), UDim2.new(0.5, -2, 0.5, 4))
+
+local BubbleDivider = Instance.new("Frame", TopBubblePill)
+BubbleDivider.Size = UDim2.new(0, 1, 0, 22)
+BubbleDivider.Position = UDim2.new(0, 40, 0.5, -11)
+BubbleDivider.BackgroundColor3 = Color3.fromRGB(55, 58, 68)
+BubbleDivider.BorderSizePixel = 0
+BubbleDivider.ZIndex = 72
+
+local BubbleThumbBox = Instance.new("Frame", TopBubblePill)
+BubbleThumbBox.Size = UDim2.new(0, 26, 0, 26)
+BubbleThumbBox.Position = UDim2.new(0, 48, 0.5, -13)
+BubbleThumbBox.BackgroundColor3 = Color3.fromRGB(32, 14, 18)
+BubbleThumbBox.BorderSizePixel = 0
+BubbleThumbBox.ClipsDescendants = true
+BubbleThumbBox.ZIndex = 72
+ApplyCornerAndStroke(BubbleThumbBox, 6, CurrentAccent, 0.45)
+
+local BubbleScriptImg = Instance.new("ImageLabel", BubbleThumbBox)
+BubbleScriptImg.Size = UDim2.new(1, 0, 1, 0)
+BubbleScriptImg.BackgroundTransparency = 1
+BubbleScriptImg.ScaleType = Enum.ScaleType.Crop
+BubbleScriptImg.ZIndex = 73
+LoadBubbleImage(BubbleScriptImg, Icons.Logo)
+
+local BubbleTitleLbl = Instance.new("TextLabel", TopBubblePill)
+BubbleTitleLbl.Size = UDim2.new(1, -84, 1, 0)
+BubbleTitleLbl.Position = UDim2.new(0, 80, 0, 0)
+BubbleTitleLbl.BackgroundTransparency = 1
+BubbleTitleLbl.Text = BubbleTitleText
+BubbleTitleLbl.Font = Enum.Font.GothamBold
+BubbleTitleLbl.TextSize = 11
+BubbleTitleLbl.TextColor3 = Colors.TextWhite
+BubbleTitleLbl.TextTruncate = Enum.TextTruncate.AtEnd
+BubbleTitleLbl.TextXAlignment = Enum.TextXAlignment.Left
+BubbleTitleLbl.ZIndex = 72
+
+local BubbleSubCircleBtn = Instance.new("ImageButton", TopBubbleRoot)
+BubbleSubCircleBtn.Name = "BubbleToggleCircle"
+BubbleSubCircleBtn.Size = UDim2.new(0, 28, 0, 28)
+BubbleSubCircleBtn.AnchorPoint = Vector2.new(0.5, 0)
+BubbleSubCircleBtn.Position = UDim2.new(0.5, 0, 0, 28)
+BubbleSubCircleBtn.BackgroundColor3 = Color3.fromRGB(22, 24, 30)
+BubbleSubCircleBtn.BorderSizePixel = 0
+BubbleSubCircleBtn.ZIndex = 74
+BubbleSubCircleBtn.Parent = TopBubbleRoot
+local SubCircleStroke = ApplyCornerAndStroke(BubbleSubCircleBtn, 14, CurrentAccent, 0.1)
+SubCircleStroke.Thickness = 1.4
+RegisterAccent(SubCircleStroke, "Stroke")
+
+local BubbleSubImg = Instance.new("ImageLabel", BubbleSubCircleBtn)
+BubbleSubImg.Size = UDim2.new(1, -4, 1, -4)
+BubbleSubImg.Position = UDim2.new(0, 2, 0, 2)
+BubbleSubImg.BackgroundTransparency = 1
+BubbleSubImg.ScaleType = Enum.ScaleType.Crop
+BubbleSubImg.ZIndex = 75
+ApplyCornerAndStroke(BubbleSubImg, 12)
+LoadBubbleImage(BubbleSubImg, PlayerHeadshot)
+
+local bubbleDragging = false
+local bubbleDragStart, bubbleStartPos
+
+TopBubblePill.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        bubbleDragging = true
+        bubbleDragStart = input.Position
+        bubbleStartPos = TopBubbleRoot.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                bubbleDragging = false
+            end
+        end)
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if bubbleDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - bubbleDragStart
+        TopBubbleRoot.Position = UDim2.new(
+            bubbleStartPos.X.Scale,
+            bubbleStartPos.X.Offset + delta.X,
+            bubbleStartPos.Y.Scale,
+            bubbleStartPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- 1. شاشة التحميل
 local LoaderCard = Instance.new("Frame", ScreenGui)
 LoaderCard.Name = "LoaderCard"
 LoaderCard.Size = UDim2.new(0, 380, 0, 224)
@@ -283,7 +447,6 @@ local Step1Icon, Step1Lbl = CreateLoadStep(86, "تجهيز الواجهة", true
 local Step2Icon, Step2Lbl = CreateLoadStep(114, "تحميل الأيقونات", false)
 local Step3Icon, Step3Lbl = CreateLoadStep(142, "اقتربنا من الانتهاء", false)
 
--- بطاقة سكن اللاعب في شاشة التحميل
 local LoadSkinCard = Instance.new("Frame", LoaderCard)
 LoadSkinCard.Size = UDim2.new(0, 102, 0, 86)
 LoadSkinCard.Position = UDim2.new(1, -120, 0, 80)
@@ -310,7 +473,6 @@ LoadSkinName.TextColor3 = Colors.TextWhite
 LoadSkinName.TextTruncate = Enum.TextTruncate.AtEnd
 LoadSkinName.ZIndex = 52
 
--- شريط ترحيبي أسفل بطاقة التحميل
 local LoadFooterBar = Instance.new("Frame", LoaderCard)
 LoadFooterBar.Size = UDim2.new(1, -36, 0, 26)
 LoadFooterBar.Position = UDim2.new(0, 18, 1, -38)
@@ -330,9 +492,7 @@ LoadFooterTxt.TextColor3 = Colors.TextGray
 LoadFooterTxt.TextXAlignment = Enum.TextXAlignment.Left
 LoadFooterTxt.ZIndex = 52
 
---------------------------------------------------------------------------------
 -- 2. إشعار الزاوية السفلية اليمنى
---------------------------------------------------------------------------------
 local BottomToast = Instance.new("Frame", ScreenGui)
 BottomToast.Size = UDim2.new(0, 255, 0, 56)
 BottomToast.Position = UDim2.new(1, 20, 1, -72)
@@ -401,9 +561,7 @@ local function ShowBottomToast(title, desc)
     end)
 end
 
---------------------------------------------------------------------------------
--- 3. الإطار الرئيسي + إطار المعاينة الشفاف بحدود وزوايا التحديد (Ghost Outline)
---------------------------------------------------------------------------------
+-- 3. الإطار الرئيسي + إطار المعاينة الشفاف
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
 MainFrame.Size = UDim2.new(0, 624, 0, 396)
@@ -414,7 +572,10 @@ MainFrame.Visible = false
 MainFrame.Parent = ScreenGui
 ApplyCornerAndStroke(MainFrame, 12, Colors.Border, 0)
 
--- إطار المعاينة الشفاف عند تحريك أو تغيير حجم الواجهة (مطابق للصورة)
+BubbleSubCircleBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
+
 local GhostOutline = Instance.new("Frame", ScreenGui)
 GhostOutline.Name = "GhostOutline"
 GhostOutline.Size = MainFrame.Size
@@ -429,7 +590,6 @@ local GhostStroke = ApplyCornerAndStroke(GhostOutline, 12, CurrentAccent, 0.15)
 GhostStroke.Thickness = 1.5
 RegisterAccent(GhostStroke, "Stroke")
 
--- بناء زوايا التحديد الأربع (Corner L-Brackets) داخل إطار المعاينة
 local function CreateCornerBracket(anchorX, anchorY, posX, posY, hOffsetX, vOffsetY)
     local holder = Instance.new("Frame", GhostOutline)
     holder.Size = UDim2.new(0, 16, 0, 16)
@@ -455,10 +615,10 @@ local function CreateCornerBracket(anchorX, anchorY, posX, posY, hOffsetX, vOffs
     RegisterAccent(vBar, "Bg")
 end
 
-CreateCornerBracket(0, 0, 0, 0, 8, 8)     -- أعلى اليسار
-CreateCornerBracket(1, 0, 1, 0, -8, 8)    -- أعلى اليمين
-CreateCornerBracket(0, 1, 0, 1, 8, -8)    -- أسفل اليسار
-CreateCornerBracket(1, 1, 1, 1, -8, -8)   -- أسفل اليمين
+CreateCornerBracket(0, 0, 0, 0, 8, 8)
+CreateCornerBracket(1, 0, 1, 0, -8, 8)
+CreateCornerBracket(0, 1, 0, 1, 8, -8)
+CreateCornerBracket(1, 1, 1, 1, -8, -8)
 
 local MIN_WIDTH, MAX_WIDTH = 490, 920
 local MIN_HEIGHT, MAX_HEIGHT = 310, 640
@@ -561,9 +721,7 @@ MainFrame.InputChanged:Connect(function(input)
     end
 end)
 
---------------------------------------------------------------------------------
--- القائمة الجانبية اليسرى (Sidebar)
---------------------------------------------------------------------------------
+-- القائمة الجانبية اليسرى
 local Sidebar = Instance.new("Frame")
 Sidebar.Name = "Sidebar"
 Sidebar.Size = UDim2.new(0, 166, 1, -12)
@@ -576,1312 +734,4 @@ ApplyCornerAndStroke(Sidebar, 9, Colors.Border, 0.3)
 local LogoBox = Instance.new("Frame", Sidebar)
 LogoBox.Size = UDim2.new(0, 30, 0, 30)
 LogoBox.Position = UDim2.new(0, 12, 0, 12)
-LogoBox.BorderSizePixel = 0
-RegisterAccent(LogoBox, "DarkBg")
-local LogoBoxStroke = ApplyCornerAndStroke(LogoBox, 7, CurrentAccent, 0.25)
-RegisterAccent(LogoBoxStroke, "Stroke")
-
-local LogoImg = Instance.new("ImageLabel", LogoBox)
-LogoImg.Size = UDim2.new(0, 17, 0, 17)
-LogoImg.Position = UDim2.new(0.5, -8, 0.5, -8)
-LogoImg.BackgroundTransparency = 1
-LogoImg.Image = Icons.Logo
-RegisterAccent(LogoImg, "Image")
-
-local HubTitle = Instance.new("TextLabel", Sidebar)
-HubTitle.Size = UDim2.new(0, 108, 0, 16)
-HubTitle.Position = UDim2.new(0, 48, 0, 12)
-HubTitle.BackgroundTransparency = 1
-HubTitle.Text = "مون كات"
-HubTitle.Font = Enum.Font.GothamBold
-HubTitle.TextSize = 14
-HubTitle.TextColor3 = Colors.TextWhite
-HubTitle.TextXAlignment = Enum.TextXAlignment.Left
-
-local HubSub = Instance.new("TextLabel", Sidebar)
-HubSub.Size = UDim2.new(0, 108, 0, 12)
-HubSub.Position = UDim2.new(0, 48, 0, 28)
-HubSub.BackgroundTransparency = 1
-HubSub.Text = "سكربت متعدد المابات..."
-HubSub.Font = Enum.Font.GothamMedium
-HubSub.TextSize = 9
-HubSub.TextXAlignment = Enum.TextXAlignment.Left
-RegisterAccent(HubSub, "Text")
-
-local NavHolder = Instance.new("Frame", Sidebar)
-NavHolder.Size = UDim2.new(1, -16, 1, -116)
-NavHolder.Position = UDim2.new(0, 8, 0, 54)
-NavHolder.BackgroundTransparency = 1
-
-local NavLayout = Instance.new("UIListLayout", NavHolder)
-NavLayout.Padding = UDim.new(0, 6)
-
-local Tabs = {
-    {Id = "Home", Name = "الرئيسية", Icon = Icons.Home, Active = true},
-    {Id = "Egg", Name = "اسرق بيضة", Icon = Icons.Egg, Active = false},
-    {Id = "Blox", Name = "بلوكس فروت", Icon = Icons.Fruit, Active = false},
-    {Id = "Settings", Name = "الإعدادات", Icon = Icons.Settings, Active = false},
-}
-
-local TabButtons = {}
-local ActiveTabId = "Home"
-
-local BottomUserCard = Instance.new("TextButton", Sidebar)
-BottomUserCard.Size = UDim2.new(1, -16, 0, 44)
-BottomUserCard.Position = UDim2.new(0, 8, 1, -52)
-BottomUserCard.BackgroundColor3 = Colors.CardBg
-BottomUserCard.BorderSizePixel = 0
-BottomUserCard.Text = ""
-ApplyCornerAndStroke(BottomUserCard, 8, Colors.Border, 0)
-AddHoverEffect(BottomUserCard, Colors.CardBg, Colors.ButtonBg)
-
-BottomUserCard.MouseButton1Click:Connect(function()
-    if setclipboard then
-        setclipboard(tostring(LocalPlayer.UserId))
-        ShowBottomToast("مون كات", "تم نسخ معرف حسابك (UserId)")
-    end
-end)
-
-local SmallAvatar = Instance.new("ImageLabel", BottomUserCard)
-SmallAvatar.Size = UDim2.new(0, 28, 0, 28)
-SmallAvatar.Position = UDim2.new(0, 8, 0.5, -14)
-SmallAvatar.BackgroundColor3 = Colors.ButtonBg
-SmallAvatar.BorderSizePixel = 0
-SmallAvatar.Image = PlayerHeadshot
-ApplyCornerAndStroke(SmallAvatar, 14, Colors.Border, 0.2)
-
-local OnlineDot = Instance.new("Frame", BottomUserCard)
-OnlineDot.Size = UDim2.new(0, 8, 0, 8)
-OnlineDot.Position = UDim2.new(0, 28, 0, 28)
-OnlineDot.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
-OnlineDot.BorderSizePixel = 0
-ApplyCornerAndStroke(OnlineDot, 4, Colors.CardBg, 0)
-
-local SmallName = Instance.new("TextLabel", BottomUserCard)
-SmallName.Size = UDim2.new(0, 88, 0, 14)
-SmallName.Position = UDim2.new(0, 42, 0, 8)
-SmallName.BackgroundTransparency = 1
-SmallName.Text = LocalPlayer.DisplayName
-SmallName.Font = Enum.Font.GothamBold
-SmallName.TextSize = 11
-SmallName.TextColor3 = Colors.TextWhite
-SmallName.TextTruncate = Enum.TextTruncate.AtEnd
-SmallName.TextXAlignment = Enum.TextXAlignment.Left
-
-local SmallGame = Instance.new("TextLabel", BottomUserCard)
-SmallGame.Size = UDim2.new(0, 88, 0, 12)
-SmallGame.Position = UDim2.new(0, 42, 0, 23)
-SmallGame.BackgroundTransparency = 1
-SmallGame.Text = GameTitleText
-SmallGame.Font = Enum.Font.GothamMedium
-SmallGame.TextSize = 9
-SmallGame.TextTruncate = Enum.TextTruncate.AtEnd
-SmallGame.TextXAlignment = Enum.TextXAlignment.Left
-RegisterAccent(SmallGame, "Text")
-
-local ArrowRight = Instance.new("TextLabel", BottomUserCard)
-ArrowRight.Size = UDim2.new(0, 14, 1, 0)
-ArrowRight.Position = UDim2.new(1, -15, 0, 0)
-ArrowRight.BackgroundTransparency = 1
-ArrowRight.Text = "›"
-ArrowRight.Font = Enum.Font.GothamBold
-ArrowRight.TextSize = 14
-ArrowRight.TextColor3 = Colors.TextGray
-
---------------------------------------------------------------------------------
--- القسم الأيمن (المحتوى الرئيسي)
---------------------------------------------------------------------------------
-local ContentArea = Instance.new("Frame", MainFrame)
-ContentArea.Size = UDim2.new(1, -180, 1, -12)
-ContentArea.Position = UDim2.new(0, 176, 0, 6)
-ContentArea.BackgroundTransparency = 1
-
-local TopBar = Instance.new("Frame", ContentArea)
-TopBar.Size = UDim2.new(1, 0, 0, 42)
-TopBar.BackgroundTransparency = 1
-
-local WelcomeIcon = Instance.new("ImageLabel", TopBar)
-WelcomeIcon.Size = UDim2.new(0, 16, 0, 16)
-WelcomeIcon.Position = UDim2.new(0, 10, 0.5, -8)
-WelcomeIcon.BackgroundTransparency = 1
-WelcomeIcon.Image = Icons.Home
-RegisterAccent(WelcomeIcon, "Image")
-
-local WelcomeHeader = Instance.new("TextLabel", TopBar)
-WelcomeHeader.Size = UDim2.new(0, 195, 0, 22)
-WelcomeHeader.Position = UDim2.new(0, 32, 0.5, -11)
-WelcomeHeader.BackgroundTransparency = 1
-WelcomeHeader.Text = "مرحباً بك في مون كات!"
-WelcomeHeader.Font = Enum.Font.GothamBold
-WelcomeHeader.TextSize = 15
-WelcomeHeader.TextColor3 = Colors.TextWhite
-WelcomeHeader.TextXAlignment = Enum.TextXAlignment.Left
-
-local SearchBox = Instance.new("Frame", TopBar)
-SearchBox.Size = UDim2.new(0, 150, 0, 26)
-SearchBox.Position = UDim2.new(1, -186, 0.5, -13)
-SearchBox.BackgroundColor3 = Colors.CardBg
-SearchBox.BorderSizePixel = 0
-ApplyCornerAndStroke(SearchBox, 6, Colors.Border, 0)
-
-local SearchIcon = Instance.new("ImageLabel", SearchBox)
-SearchIcon.Size = UDim2.new(0, 12, 0, 12)
-SearchIcon.Position = UDim2.new(0, 8, 0.5, -6)
-SearchIcon.BackgroundTransparency = 1
-SearchIcon.Image = Icons.Search
-SearchIcon.ImageColor3 = Colors.TextGray
-
-local SearchInput = Instance.new("TextBox", SearchBox)
-SearchInput.Size = UDim2.new(1, -28, 1, 0)
-SearchInput.Position = UDim2.new(0, 25, 0, 0)
-SearchInput.BackgroundTransparency = 1
-SearchInput.PlaceholderText = "بحث..."
-SearchInput.Text = ""
-SearchInput.Font = Enum.Font.GothamMedium
-SearchInput.TextSize = 11
-SearchInput.TextColor3 = Colors.TextWhite
-SearchInput.PlaceholderColor3 = Colors.TextGray
-SearchInput.TextXAlignment = Enum.TextXAlignment.Left
-
-local MinBtn = Instance.new("ImageButton", TopBar)
-MinBtn.Size = UDim2.new(0, 24, 0, 24)
-MinBtn.Position = UDim2.new(1, -28, 0.5, -12)
-MinBtn.BackgroundTransparency = 1
-MinBtn.Image = Icons.Minimize
-MinBtn.ImageColor3 = Colors.TextGray
-
-local ReopenBtn = Instance.new("ImageButton", ScreenGui)
-ReopenBtn.Size = UDim2.new(0, 42, 0, 42)
-ReopenBtn.Position = UDim2.new(0, 18, 0.5, -21)
-ReopenBtn.BackgroundColor3 = Colors.MainBg
-ReopenBtn.Image = Icons.Logo
-ReopenBtn.Visible = false
-RegisterAccent(ReopenBtn, "Image")
-local ReopenStroke = ApplyCornerAndStroke(ReopenBtn, 10, CurrentAccent, 0.2)
-RegisterAccent(ReopenStroke, "Stroke")
-
-MinBtn.MouseButton1Click:Connect(function()
-    MainFrame.Visible = false
-    ReopenBtn.Visible = true
-end)
-ReopenBtn.MouseButton1Click:Connect(function()
-    MainFrame.Visible = true
-    ReopenBtn.Visible = false
-end)
-
-local PagesContainer = Instance.new("Frame", ContentArea)
-PagesContainer.Size = UDim2.new(1, 0, 1, -44)
-PagesContainer.Position = UDim2.new(0, 0, 0, 44)
-PagesContainer.BackgroundTransparency = 1
-
-local BodyScroll = Instance.new("ScrollingFrame", PagesContainer)
-BodyScroll.Name = "HomePage"
-BodyScroll.Size = UDim2.new(1, 0, 1, 0)
-BodyScroll.BackgroundTransparency = 1
-BodyScroll.BorderSizePixel = 0
-BodyScroll.ScrollBarThickness = 2
-BodyScroll.ScrollBarImageColor3 = Colors.Border
-BodyScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-BodyScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-
-local BodyPadding = Instance.new("UIPadding", BodyScroll)
-BodyPadding.PaddingTop = UDim.new(0, 2)
-BodyPadding.PaddingLeft = UDim.new(0, 4)
-BodyPadding.PaddingRight = UDim.new(0, 8)
-BodyPadding.PaddingBottom = UDim.new(0, 10)
-
-local BodyLayout = Instance.new("UIListLayout", BodyScroll)
-BodyLayout.Padding = UDim.new(0, 10)
-
---------------------------------------------------------------------------------
--- البطاقة 1: بطاقة اللاعب
---------------------------------------------------------------------------------
-local ProfileCard = Instance.new("Frame", BodyScroll)
-ProfileCard.Size = UDim2.new(1, 0, 0, 124)
-ProfileCard.BackgroundColor3 = Colors.CardBg
-ProfileCard.BorderSizePixel = 0
-ApplyCornerAndStroke(ProfileCard, 10, Colors.Border, 0)
-
-local ProfileGrad = Instance.new("UIGradient", ProfileCard)
-ProfileGrad.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(32, 32, 38)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(23, 23, 27))
-})
-ProfileGrad.Rotation = 35
-
-local WelcomeBackLbl = Instance.new("TextLabel", ProfileCard)
-WelcomeBackLbl.Size = UDim2.new(0, 150, 0, 14)
-WelcomeBackLbl.Position = UDim2.new(0, 16, 0, 14)
-WelcomeBackLbl.BackgroundTransparency = 1
-WelcomeBackLbl.Text = "أهلاً بعودتك"
-WelcomeBackLbl.Font = Enum.Font.GothamBold
-WelcomeBackLbl.TextSize = 10
-WelcomeBackLbl.TextColor3 = Colors.TextGray
-WelcomeBackLbl.TextXAlignment = Enum.TextXAlignment.Left
-
-local DisplayNameLbl = Instance.new("TextLabel", ProfileCard)
-DisplayNameLbl.Size = UDim2.new(0, 220, 0, 24)
-DisplayNameLbl.Position = UDim2.new(0, 16, 0, 30)
-DisplayNameLbl.BackgroundTransparency = 1
-DisplayNameLbl.Text = LocalPlayer.DisplayName
-DisplayNameLbl.Font = Enum.Font.GothamBold
-DisplayNameLbl.TextSize = 19
-DisplayNameLbl.TextColor3 = Colors.TextWhite
-DisplayNameLbl.TextTruncate = Enum.TextTruncate.AtEnd
-DisplayNameLbl.TextXAlignment = Enum.TextXAlignment.Left
-
-local UserNameLbl = Instance.new("TextLabel", ProfileCard)
-UserNameLbl.Size = UDim2.new(0, 200, 0, 14)
-UserNameLbl.Position = UDim2.new(0, 16, 0, 55)
-UserNameLbl.BackgroundTransparency = 1
-UserNameLbl.Text = "@" .. LocalPlayer.Name
-UserNameLbl.Font = Enum.Font.GothamMedium
-UserNameLbl.TextSize = 11
-UserNameLbl.TextColor3 = Colors.TextGray
-UserNameLbl.TextXAlignment = Enum.TextXAlignment.Left
-
-local function CreateBadge(parent, text, iconId, posX, width, isAccent)
-    local badge = Instance.new("TextButton", parent)
-    badge.Size = UDim2.new(0, width, 0, 23)
-    badge.Position = UDim2.new(0, posX, 0, 85)
-    badge.BackgroundColor3 = Colors.ButtonBg
-    badge.BorderSizePixel = 0
-    badge.Text = ""
-
-    if isAccent then
-        RegisterAccent(badge, "DarkBg")
-        local st = ApplyCornerAndStroke(badge, 6, CurrentAccent, 0.4)
-        RegisterAccent(st, "Stroke")
-    else
-        ApplyCornerAndStroke(badge, 6, Colors.Border, 0)
-        AddHoverEffect(badge, Colors.ButtonBg, Colors.ButtonHover)
-    end
-
-    local ic = Instance.new("ImageLabel", badge)
-    ic.Size = UDim2.new(0, 11, 0, 11)
-    ic.Position = UDim2.new(0, 7, 0.5, -5)
-    ic.BackgroundTransparency = 1
-    ic.Image = iconId
-    if isAccent then
-        RegisterAccent(ic, "Image")
-    else
-        ic.ImageColor3 = Colors.TextGray
-    end
-
-    local tx = Instance.new("TextLabel", badge)
-    tx.Size = UDim2.new(1, -22, 1, 0)
-    tx.Position = UDim2.new(0, 21, 0, 0)
-    tx.BackgroundTransparency = 1
-    tx.Text = text
-    tx.Font = Enum.Font.GothamBold
-    tx.TextSize = 10
-    if isAccent then
-        RegisterAccent(tx, "Text")
-    else
-        tx.TextColor3 = Colors.TextGray
-    end
-    tx.TextXAlignment = Enum.TextXAlignment.Left
-
-    return badge, tx
-end
-
-local VerBadge = CreateBadge(ProfileCard, "v3.3", Icons.Version, 16, 54, true)
-local NameBadge, NameBadgeTxt = CreateBadge(ProfileCard, "الاسم", Icons.EyeOff, 76, 60, false)
-local AvatarBadge, AvatarBadgeTxt = CreateBadge(ProfileCard, "الأفاتار", Icons.UserX, 142, 68, false)
-
-local nameHidden = false
-NameBadge.MouseButton1Click:Connect(function()
-    nameHidden = not nameHidden
-    DisplayNameLbl.Text = nameHidden and "مخفي" or LocalPlayer.DisplayName
-    UserNameLbl.Text = nameHidden and "@مخفي" or ("@" .. LocalPlayer.Name)
-    SmallName.Text = nameHidden and "مخفي" or LocalPlayer.DisplayName
-    NameBadgeTxt.TextColor3 = nameHidden and CurrentAccent or Colors.TextGray
-    ShowBottomToast("مون كات", nameHidden and "تم إخفاء الاسم" or "تم إظهار الاسم")
-end)
-
-local AvatarGlow = Instance.new("Frame", ProfileCard)
-AvatarGlow.Size = UDim2.new(0, 108, 0, 108)
-AvatarGlow.Position = UDim2.new(1, -124, 0.5, -54)
-AvatarGlow.BackgroundColor3 = Colors.ButtonBg
-AvatarGlow.BackgroundTransparency = 0.45
-AvatarGlow.BorderSizePixel = 0
-ApplyCornerAndStroke(AvatarGlow, 54, Colors.Border, 0.35)
-
-local BigAvatar = Instance.new("ImageLabel", ProfileCard)
-BigAvatar.Size = UDim2.new(0, 120, 0, 120)
-BigAvatar.Position = UDim2.new(1, -130, 0, 4)
-BigAvatar.BackgroundTransparency = 1
-BigAvatar.Image = PlayerAvatarBust
-
-local avatarHidden = false
-AvatarBadge.MouseButton1Click:Connect(function()
-    avatarHidden = not avatarHidden
-    BigAvatar.Visible = not avatarHidden
-    AvatarGlow.Visible = not avatarHidden
-    SmallAvatar.ImageTransparency = avatarHidden and 1 or 0
-    AvatarBadgeTxt.TextColor3 = avatarHidden and CurrentAccent or Colors.TextGray
-    ShowBottomToast("مون كات", avatarHidden and "تم إخفاء الأفاتار" or "تم إظهار الأفاتار")
-end)
-
---------------------------------------------------------------------------------
--- البطاقة 2: التواصل الاجتماعي
---------------------------------------------------------------------------------
-local SocialCard = Instance.new("Frame", BodyScroll)
-SocialCard.Size = UDim2.new(1, 0, 0, 46)
-SocialCard.BackgroundColor3 = Colors.CardBg
-SocialCard.BorderSizePixel = 0
-ApplyCornerAndStroke(SocialCard, 10, Colors.Border, 0)
-
-local SocialGridHolder = Instance.new("Frame", SocialCard)
-SocialGridHolder.Size = UDim2.new(1, -16, 1, -12)
-SocialGridHolder.Position = UDim2.new(0, 8, 0, 6)
-SocialGridHolder.BackgroundTransparency = 1
-
-local SocialGrid = Instance.new("UIGridLayout", SocialGridHolder)
-SocialGrid.CellSize = UDim2.new(0.32, 0, 1, 0)
-SocialGrid.CellPadding = UDim2.new(0.02, 0, 0, 0)
-
-local function CreateSocialBtn(title, iconId, accentColor, url)
-    local btn = Instance.new("TextButton", SocialGridHolder)
-    btn.BackgroundColor3 = Colors.ButtonBg
-    btn.BorderSizePixel = 0
-    btn.Text = ""
-    ApplyCornerAndStroke(btn, 7, Colors.Border, 0.2)
-    AddHoverEffect(btn, Colors.ButtonBg, Colors.ButtonHover)
-
-    local dot = Instance.new("Frame", btn)
-    dot.Size = UDim2.new(0, 6, 0, 6)
-    dot.Position = UDim2.new(0, 10, 0.5, -3)
-    dot.BackgroundColor3 = accentColor
-    dot.BorderSizePixel = 0
-    ApplyCornerAndStroke(dot, 3)
-
-    local ic = Instance.new("ImageLabel", btn)
-    ic.Size = UDim2.new(0, 13, 0, 13)
-    ic.Position = UDim2.new(0, 22, 0.5, -6)
-    ic.BackgroundTransparency = 1
-    ic.Image = iconId
-    ic.ImageColor3 = Colors.TextWhite
-
-    local tx = Instance.new("TextLabel", btn)
-    tx.Size = UDim2.new(1, -42, 1, 0)
-    tx.Position = UDim2.new(0, 40, 0, 0)
-    tx.BackgroundTransparency = 1
-    tx.Text = title
-    tx.Font = Enum.Font.GothamBold
-    tx.TextSize = 10
-    tx.TextColor3 = Colors.TextWhite
-    tx.TextXAlignment = Enum.TextXAlignment.Left
-
-    btn.MouseButton1Click:Connect(function()
-        if setclipboard then
-            setclipboard(url)
-            ShowBottomToast(title, "تم نسخ الرابط إلى الحافظة بنجاح.")
-        end
-    end)
-end
-
-CreateSocialBtn("سيرفر ديسكورد", Icons.Chat, Colors.DiscordColor, SocialLinks.Discord)
-CreateSocialBtn("تيك توك", Icons.Link, Colors.TikTokColor, SocialLinks.TikTok)
-CreateSocialBtn("يوتيوب", Icons.Video, Colors.YouTubeColor, SocialLinks.YouTube)
-
---------------------------------------------------------------------------------
--- البطاقة 3: إحصائيات الأداء (FPS / Ping)
---------------------------------------------------------------------------------
-local StatsCard = Instance.new("Frame", BodyScroll)
-StatsCard.Size = UDim2.new(1, 0, 0, 132)
-StatsCard.BackgroundColor3 = Colors.CardBg
-StatsCard.BorderSizePixel = 0
-ApplyCornerAndStroke(StatsCard, 10, Colors.Border, 0)
-
-local FpsTitle = Instance.new("TextLabel", StatsCard)
-FpsTitle.Size = UDim2.new(0, 45, 0, 14)
-FpsTitle.Position = UDim2.new(0, 16, 0, 12)
-FpsTitle.BackgroundTransparency = 1
-FpsTitle.Text = "الفريمات"
-FpsTitle.Font = Enum.Font.GothamMedium
-FpsTitle.TextSize = 10
-FpsTitle.TextColor3 = Colors.TextGray
-FpsTitle.TextXAlignment = Enum.TextXAlignment.Left
-
-local FpsMinMax = Instance.new("TextLabel", StatsCard)
-FpsMinMax.Size = UDim2.new(0, 135, 0, 14)
-FpsMinMax.Position = UDim2.new(0.5, -145, 0, 12)
-FpsMinMax.BackgroundTransparency = 1
-FpsMinMax.Text = "أدنى 58  متوسط 60  أعلى 60"
-FpsMinMax.Font = Enum.Font.GothamMedium
-FpsMinMax.TextSize = 9
-FpsMinMax.TextColor3 = Colors.TextMuted
-FpsMinMax.TextXAlignment = Enum.TextXAlignment.Right
-
-local FpsValue = Instance.new("TextLabel", StatsCard)
-FpsValue.Size = UDim2.new(0, 75, 0, 22)
-FpsValue.Position = UDim2.new(0, 16, 0, 28)
-FpsValue.BackgroundTransparency = 1
-FpsValue.Text = "60 fps"
-FpsValue.Font = Enum.Font.GothamBold
-FpsValue.TextSize = 15
-FpsValue.TextColor3 = Colors.TextWhite
-FpsValue.TextXAlignment = Enum.TextXAlignment.Left
-
-local FpsGraphFrame = Instance.new("Frame", StatsCard)
-FpsGraphFrame.Size = UDim2.new(0, 98, 0, 26)
-FpsGraphFrame.Position = UDim2.new(0.5, -108, 0, 26)
-FpsGraphFrame.BackgroundTransparency = 1
-
-local FpsBars = {}
-for i = 1, 20 do
-    local bar = Instance.new("Frame", FpsGraphFrame)
-    local initH = math.random(12, 24)
-    bar.AnchorPoint = Vector2.new(0, 1)
-    bar.Size = UDim2.new(0, 3, 0, initH)
-    bar.Position = UDim2.new(0, (i - 1) * 5, 1, 0)
-    bar.BackgroundColor3 = Colors.GraphGreen
-    bar.BorderSizePixel = 0
-    table.insert(FpsBars, bar)
-end
-
-local PingTitle = Instance.new("TextLabel", StatsCard)
-PingTitle.Size = UDim2.new(0, 45, 0, 14)
-PingTitle.Position = UDim2.new(0.5, 10, 0, 12)
-PingTitle.BackgroundTransparency = 1
-PingTitle.Text = "البينق"
-PingTitle.Font = Enum.Font.GothamMedium
-PingTitle.TextSize = 10
-PingTitle.TextColor3 = Colors.TextGray
-PingTitle.TextXAlignment = Enum.TextXAlignment.Left
-
-local PingMinMax = Instance.new("TextLabel", StatsCard)
-PingMinMax.Size = UDim2.new(0, 135, 0, 14)
-PingMinMax.Position = UDim2.new(1, -150, 0, 12)
-PingMinMax.BackgroundTransparency = 1
-PingMinMax.Text = "أدنى 80  متوسط 85  أعلى 92"
-PingMinMax.Font = Enum.Font.GothamMedium
-PingMinMax.TextSize = 9
-PingMinMax.TextColor3 = Colors.TextMuted
-PingMinMax.TextXAlignment = Enum.TextXAlignment.Right
-
-local PingValue = Instance.new("TextLabel", StatsCard)
-PingValue.Size = UDim2.new(0, 75, 0, 22)
-PingValue.Position = UDim2.new(0.5, 10, 0, 28)
-PingValue.BackgroundTransparency = 1
-PingValue.Text = "82 ms"
-PingValue.Font = Enum.Font.GothamBold
-PingValue.TextSize = 15
-PingValue.TextColor3 = Colors.TextWhite
-PingValue.TextXAlignment = Enum.TextXAlignment.Left
-
-local PingGraphFrame = Instance.new("Frame", StatsCard)
-PingGraphFrame.Size = UDim2.new(0, 98, 0, 26)
-PingGraphFrame.Position = UDim2.new(1, -112, 0, 26)
-PingGraphFrame.BackgroundTransparency = 1
-
-local PingBars = {}
-for i = 1, 20 do
-    local bar = Instance.new("Frame", PingGraphFrame)
-    local initH = math.random(10, 22)
-    bar.AnchorPoint = Vector2.new(0, 1)
-    bar.Size = UDim2.new(0, 3, 0, initH)
-    bar.Position = UDim2.new(0, (i - 1) * 5, 1, 0)
-    bar.BackgroundColor3 = Colors.GraphGreen
-    bar.BorderSizePixel = 0
-    table.insert(PingBars, bar)
-end
-
-local StatsLine = Instance.new("Frame", StatsCard)
-StatsLine.Size = UDim2.new(1, -32, 0, 1)
-StatsLine.Position = UDim2.new(0, 16, 0, 64)
-StatsLine.BackgroundColor3 = Colors.Border
-StatsLine.BorderSizePixel = 0
-
-local PlayersCountLbl = Instance.new("TextLabel", StatsCard)
-PlayersCountLbl.Size = UDim2.new(0, 100, 0, 18)
-PlayersCountLbl.Position = UDim2.new(0, 16, 0, 76)
-PlayersCountLbl.BackgroundTransparency = 1
-PlayersCountLbl.Text = #Players:GetPlayers() .. "/" .. Players.MaxPlayers
-PlayersCountLbl.Font = Enum.Font.GothamBold
-PlayersCountLbl.TextSize = 13
-PlayersCountLbl.TextColor3 = Colors.TextWhite
-PlayersCountLbl.TextXAlignment = Enum.TextXAlignment.Left
-
-local PlayersSubLbl = Instance.new("TextLabel", StatsCard)
-PlayersSubLbl.Size = UDim2.new(0, 100, 0, 14)
-PlayersSubLbl.Position = UDim2.new(0, 16, 0, 96)
-PlayersSubLbl.BackgroundTransparency = 1
-PlayersSubLbl.Text = "اللاعبين"
-PlayersSubLbl.Font = Enum.Font.GothamMedium
-PlayersSubLbl.TextSize = 10
-PlayersSubLbl.TextColor3 = Colors.TextGray
-PlayersSubLbl.TextXAlignment = Enum.TextXAlignment.Left
-
-local SessionTimeLbl = Instance.new("TextLabel", StatsCard)
-SessionTimeLbl.Size = UDim2.new(0, 100, 0, 18)
-SessionTimeLbl.Position = UDim2.new(0.5, 10, 0, 76)
-SessionTimeLbl.BackgroundTransparency = 1
-SessionTimeLbl.Text = "0s"
-SessionTimeLbl.Font = Enum.Font.GothamBold
-SessionTimeLbl.TextSize = 13
-SessionTimeLbl.TextColor3 = Colors.TextWhite
-SessionTimeLbl.TextXAlignment = Enum.TextXAlignment.Left
-
-local SessionSubLbl = Instance.new("TextLabel", StatsCard)
-SessionSubLbl.Size = UDim2.new(0, 100, 0, 14)
-SessionSubLbl.Position = UDim2.new(0.5, 10, 0, 96)
-SessionSubLbl.BackgroundTransparency = 1
-SessionSubLbl.Text = "مدة الجلسة"
-SessionSubLbl.Font = Enum.Font.GothamMedium
-SessionSubLbl.TextSize = 10
-SessionSubLbl.TextColor3 = Colors.TextGray
-SessionSubLbl.TextXAlignment = Enum.TextXAlignment.Left
-
---------------------------------------------------------------------------------
--- البطاقة 4: معلومات الماب وأزرار السيرفر
---------------------------------------------------------------------------------
-local GameCard = Instance.new("Frame", BodyScroll)
-GameCard.Size = UDim2.new(1, 0, 0, 152)
-GameCard.BackgroundColor3 = Colors.CardBg
-GameCard.BorderSizePixel = 0
-ApplyCornerAndStroke(GameCard, 10, Colors.Border, 0)
-
-local GameThumbBg = Instance.new("Frame", GameCard)
-GameThumbBg.Size = UDim2.new(0, 42, 0, 42)
-GameThumbBg.Position = UDim2.new(0, 14, 0, 13)
-GameThumbBg.BorderSizePixel = 0
-RegisterAccent(GameThumbBg, "DarkBg")
-ApplyCornerAndStroke(GameThumbBg, 8, Colors.Border, 0.2)
-
-local GameThumb = Instance.new("ImageLabel", GameThumbBg)
-GameThumb.Size = UDim2.new(1, 0, 1, 0)
-GameThumb.BackgroundTransparency = 1
-GameThumb.Image = GameIconAsset
-GameThumb.ScaleType = Enum.ScaleType.Crop
-ApplyCornerAndStroke(GameThumb, 8)
-
-local GameNameLbl = Instance.new("TextLabel", GameCard)
-GameNameLbl.Size = UDim2.new(1, -76, 0, 18)
-GameNameLbl.Position = UDim2.new(0, 66, 0, 15)
-GameNameLbl.BackgroundTransparency = 1
-GameNameLbl.Text = GameTitleText
-GameNameLbl.Font = Enum.Font.GothamBold
-GameNameLbl.TextSize = 13
-GameNameLbl.TextColor3 = Colors.TextWhite
-GameNameLbl.TextTruncate = Enum.TextTruncate.AtEnd
-GameNameLbl.TextXAlignment = Enum.TextXAlignment.Left
-
-local GameDescLbl = Instance.new("TextLabel", GameCard)
-GameDescLbl.Size = UDim2.new(1, -76, 0, 14)
-GameDescLbl.Position = UDim2.new(0, 66, 0, 35)
-GameDescLbl.BackgroundTransparency = 1
-GameDescLbl.Text = GameDescText .. " · " .. #Players:GetPlayers() .. "/" .. Players.MaxPlayers .. " لاعبين"
-GameDescLbl.Font = Enum.Font.GothamMedium
-GameDescLbl.TextSize = 10
-GameDescLbl.TextColor3 = Colors.TextGray
-GameDescLbl.TextTruncate = Enum.TextTruncate.AtEnd
-GameDescLbl.TextXAlignment = Enum.TextXAlignment.Left
-
-local ActionsHolder = Instance.new("Frame", GameCard)
-ActionsHolder.Size = UDim2.new(1, -28, 0, 54)
-ActionsHolder.Position = UDim2.new(0, 14, 0, 66)
-ActionsHolder.BackgroundTransparency = 1
-
-local ActionsGrid = Instance.new("UIGridLayout", ActionsHolder)
-ActionsGrid.CellSize = UDim2.new(0.235, 0, 1, 0)
-ActionsGrid.CellPadding = UDim2.new(0.02, 0, 0, 0)
-
-local function CreateServerBtn(iconId, title, callback)
-    local btn = Instance.new("TextButton", ActionsHolder)
-    btn.BackgroundColor3 = Colors.ButtonBg
-    btn.BorderSizePixel = 0
-    btn.Text = ""
-    ApplyCornerAndStroke(btn, 8, Colors.Border, 0)
-    AddHoverEffect(btn, Colors.ButtonBg, Colors.ButtonHover)
-
-    local ic = Instance.new("ImageLabel", btn)
-    ic.Size = UDim2.new(0, 17, 0, 17)
-    ic.Position = UDim2.new(0.5, -8, 0, 8)
-    ic.BackgroundTransparency = 1
-    ic.Image = iconId
-    ic.ImageColor3 = Colors.TextWhite
-
-    local tx = Instance.new("TextLabel", btn)
-    tx.Size = UDim2.new(1, -4, 0, 14)
-    tx.Position = UDim2.new(0, 2, 0, 31)
-    tx.BackgroundTransparency = 1
-    tx.Text = title
-    tx.Font = Enum.Font.GothamBold
-    tx.TextSize = 10
-    tx.TextColor3 = Colors.TextGray
-
-    btn.MouseButton1Click:Connect(function()
-        callback(tx)
-    end)
-    return btn
-end
-
-CreateServerBtn(Icons.Rejoin, "إعادة دخول", function(lbl)
-    lbl.Text = "جاري..."
-    ShowBottomToast("مون كات", "جاري إعادة دخول السيرفر...")
-    TeleportService:TeleportToPlaceInstance(PlaceId, JobId, LocalPlayer)
-end)
-
-CreateServerBtn(Icons.Hop, "تغيير سيرفر", function(lbl)
-    lbl.Text = "بحث..."
-    ShowBottomToast("مون كات", "جاري البحث عن سيرفر جديد...")
-    local req = syn and syn.request or http_request or request
-    if req then
-        local res = req({Url = "https://games.roblox.com/v1/games/" .. PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"})
-        local data = HttpService:JSONDecode(res.Body)
-        for _, v in ipairs(data.data) do
-            if v.playing < v.maxPlayers and v.id ~= JobId then
-                TeleportService:TeleportToPlaceInstance(PlaceId, v.id, LocalPlayer)
-                break
-            end
-        end
-    else
-        TeleportService:Teleport(PlaceId, LocalPlayer)
-    end
-end)
-
-CreateServerBtn(Icons.Lowest, "أقل لاعبين", function(lbl)
-    lbl.Text = "بحث..."
-    ShowBottomToast("مون كات", "البحث عن أقل سيرفر لاعبين...")
-    local req = syn and syn.request or http_request or request
-    if req then
-        local res = req({Url = "https://games.roblox.com/v1/games/" .. PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"})
-        local data = HttpService:JSONDecode(res.Body)
-        local lowestServer, lowestCount = nil, math.huge
-        for _, v in ipairs(data.data) do
-            if v.playing < lowestCount and v.id ~= JobId then
-                lowestCount = v.playing
-                lowestServer = v.id
-            end
-        end
-        if lowestServer then
-            TeleportService:TeleportToPlaceInstance(PlaceId, lowestServer, LocalPlayer)
-        end
-    end
-end)
-
-CreateServerBtn(Icons.Copy, "نسخ المعرف", function(lbl)
-    if setclipboard then
-        setclipboard(tostring(JobId))
-        lbl.Text = "تم النسخ"
-        ShowBottomToast("مون كات", "تم نسخ معرف السيرفر (Job ID)")
-        task.wait(1.5)
-        lbl.Text = "نسخ المعرف"
-    end
-end)
-
-local shortJob = string.sub(tostring(JobId), 1, 8) .. "..." .. string.sub(tostring(JobId), -4)
-local FooterIdsLbl = Instance.new("TextLabel", GameCard)
-FooterIdsLbl.Size = UDim2.new(1, -28, 0, 14)
-FooterIdsLbl.Position = UDim2.new(0, 14, 1, -20)
-FooterIdsLbl.BackgroundTransparency = 1
-FooterIdsLbl.Text = "الجلسة " .. shortJob .. "  ·  الماب " .. tostring(PlaceId)
-FooterIdsLbl.Font = Enum.Font.GothamMedium
-FooterIdsLbl.TextSize = 9
-FooterIdsLbl.TextColor3 = Colors.TextMuted
-FooterIdsLbl.TextXAlignment = Enum.TextXAlignment.Left
-
---------------------------------------------------------------------------------
--- صفحات الأقسام الإضافية + قسم الإعدادات مع عجلة الألوان مصححة الاتجاه
---------------------------------------------------------------------------------
-local function CreateGameTabPage(pageName, title, desc)
-    local page = Instance.new("Frame", PagesContainer)
-    page.Name = pageName
-    page.Size = UDim2.new(1, -12, 1, -10)
-    page.Position = UDim2.new(0, 4, 0, 2)
-    page.BackgroundColor3 = Colors.CardBg
-    page.BorderSizePixel = 0
-    page.Visible = false
-    ApplyCornerAndStroke(page, 10, Colors.Border, 0)
-
-    local t = Instance.new("TextLabel", page)
-    t.Size = UDim2.new(1, -32, 0, 24)
-    t.Position = UDim2.new(0, 16, 0, 14)
-    t.BackgroundTransparency = 1
-    t.Text = title
-    t.Font = Enum.Font.GothamBold
-    t.TextSize = 16
-    t.TextColor3 = Colors.TextWhite
-    t.TextXAlignment = Enum.TextXAlignment.Left
-
-    local d = Instance.new("TextLabel", page)
-    d.Size = UDim2.new(1, -32, 0, 16)
-    d.Position = UDim2.new(0, 16, 0, 38)
-    d.BackgroundTransparency = 1
-    d.Text = desc
-    d.Font = Enum.Font.GothamMedium
-    d.TextSize = 11
-    d.TextColor3 = Colors.TextGray
-    d.TextXAlignment = Enum.TextXAlignment.Left
-
-    return page
-end
-
-local EggPage = CreateGameTabPage("EggPage", "سكربت ماب اسرق بيضة", "اختر المميزات التي تريد تفعيلها داخل الماب")
-local BloxPage = CreateGameTabPage("BloxPage", "سكربت ماب بلوكس فروت", "أدوات التلفيل السريع والبحث عن الفواكه")
-local SettingsPage = CreateGameTabPage("SettingsPage", "إعدادات سكربت مون كات", "تحكم في الأداء واختر لون الواجهة المناسب لك")
-
-local SettingsScroll = Instance.new("ScrollingFrame", SettingsPage)
-SettingsScroll.Size = UDim2.new(1, -24, 1, -64)
-SettingsScroll.Position = UDim2.new(0, 12, 0, 58)
-SettingsScroll.BackgroundTransparency = 1
-SettingsScroll.BorderSizePixel = 0
-SettingsScroll.ScrollBarThickness = 2
-SettingsScroll.ScrollBarImageColor3 = Colors.Border
-SettingsScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-SettingsScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-
-local SetPad = Instance.new("UIPadding", SettingsScroll)
-SetPad.PaddingLeft = UDim.new(0, 4)
-SetPad.PaddingRight = UDim.new(0, 6)
-SetPad.PaddingBottom = UDim.new(0, 10)
-
-local SetLayout = Instance.new("UIListLayout", SettingsScroll)
-SetLayout.Padding = UDim.new(0, 8)
-
-local ActiveSwitches = {}
-
-local function CreateSettingToggle(title, subtitle, defaultState, onToggle)
-    local row = Instance.new("TextButton", SettingsScroll)
-    row.Size = UDim2.new(1, 0, 0, 44)
-    row.BackgroundColor3 = Colors.ButtonBg
-    row.BorderSizePixel = 0
-    row.Text = ""
-    ApplyCornerAndStroke(row, 8, Colors.Border, 0.2)
-    AddHoverEffect(row, Colors.ButtonBg, Colors.ButtonHover)
-
-    local t = Instance.new("TextLabel", row)
-    t.Size = UDim2.new(1, -70, 0, 16)
-    t.Position = UDim2.new(0, 14, 0, 6)
-    t.BackgroundTransparency = 1
-    t.Text = title
-    t.Font = Enum.Font.GothamBold
-    t.TextSize = 12
-    t.TextColor3 = Colors.TextWhite
-    t.TextXAlignment = Enum.TextXAlignment.Left
-
-    local s = Instance.new("TextLabel", row)
-    s.Size = UDim2.new(1, -70, 0, 14)
-    s.Position = UDim2.new(0, 14, 0, 23)
-    s.BackgroundTransparency = 1
-    s.Text = subtitle
-    s.Font = Enum.Font.GothamMedium
-    s.TextSize = 10
-    s.TextColor3 = Colors.TextGray
-    s.TextXAlignment = Enum.TextXAlignment.Left
-
-    local switchBg = Instance.new("Frame", row)
-    switchBg.Size = UDim2.new(0, 38, 0, 20)
-    switchBg.Position = UDim2.new(1, -52, 0.5, -10)
-    switchBg.BackgroundColor3 = defaultState and CurrentAccent or Colors.MainBg
-    switchBg.BorderSizePixel = 0
-    ApplyCornerAndStroke(switchBg, 10, Colors.Border, 0)
-
-    local knob = Instance.new("Frame", switchBg)
-    knob.Size = UDim2.new(0, 14, 0, 14)
-    knob.Position = defaultState and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7)
-    knob.BackgroundColor3 = defaultState and Colors.MainBg or Colors.TextGray
-    knob.BorderSizePixel = 0
-    ApplyCornerAndStroke(knob, 7)
-
-    local state = defaultState
-    table.insert(ActiveSwitches, {Bg = switchBg, GetState = function() return state end})
-
-    row.MouseButton1Click:Connect(function()
-        state = not state
-        TweenService:Create(switchBg, TweenInfo.new(0.18), {
-            BackgroundColor3 = state and CurrentAccent or Colors.MainBg
-        }):Play()
-        TweenService:Create(knob, TweenInfo.new(0.18), {
-            Position = state and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7),
-            BackgroundColor3 = state and Colors.MainBg or Colors.TextGray
-        }):Play()
-        onToggle(state)
-    end)
-end
-
-local antiAfkEnabled = true
-LocalPlayer.Idled:Connect(function()
-    if antiAfkEnabled then
-        VirtualUser:CaptureController()
-        VirtualUser:ClickButton2(Vector2.new())
-    end
-end)
-CreateSettingToggle("مضاد الطرد (Anti-AFK)", "منع الخروج التلقائي من السيرفر عند التوقف", true, function(val)
-    antiAfkEnabled = val
-    ShowBottomToast("الإعدادات", val and "تم تفعيل مضاد الطرد" or "تم إيقاف مضاد الطرد")
-end)
-
-CreateSettingToggle("تحسين الفريمات وتقليل اللاج", "تخفيف الإضاءة والظلال لرفع سرعة اللعبة", false, function(val)
-    pcall(function()
-        settings().Rendering.QualityLevel = val and Enum.QualityLevel.Level01 or Enum.QualityLevel.Automatic
-    end)
-    ShowBottomToast("الإعدادات", val and "تم تفعيل وضع الفريمات العالية" or "تمت استعادة الجودة التلقائية")
-end)
-
--- زر يفتح/يخفي عجلة الألوان الدائرية
-local ThemeWheelBtn = Instance.new("TextButton", SettingsScroll)
-ThemeWheelBtn.Size = UDim2.new(1, 0, 0, 44)
-ThemeWheelBtn.BackgroundColor3 = Colors.ButtonBg
-ThemeWheelBtn.BorderSizePixel = 0
-ThemeWheelBtn.Text = ""
-ApplyCornerAndStroke(ThemeWheelBtn, 8, Colors.Border, 0.2)
-AddHoverEffect(ThemeWheelBtn, Colors.ButtonBg, Colors.ButtonHover)
-
-local ThemeBtnTitle = Instance.new("TextLabel", ThemeWheelBtn)
-ThemeBtnTitle.Size = UDim2.new(1, -90, 0, 16)
-ThemeBtnTitle.Position = UDim2.new(0, 14, 0, 6)
-ThemeBtnTitle.BackgroundTransparency = 1
-ThemeBtnTitle.Text = "لون الواجهة"
-ThemeBtnTitle.Font = Enum.Font.GothamBold
-ThemeBtnTitle.TextSize = 12
-ThemeBtnTitle.TextColor3 = Colors.TextWhite
-ThemeBtnTitle.TextXAlignment = Enum.TextXAlignment.Left
-
-local ThemeBtnSub = Instance.new("TextLabel", ThemeWheelBtn)
-ThemeBtnSub.Size = UDim2.new(1, -90, 0, 14)
-ThemeBtnSub.Position = UDim2.new(0, 14, 0, 23)
-ThemeBtnSub.BackgroundTransparency = 1
-ThemeBtnSub.Text = "اضغط لفتح عجلة الألوان الدائرية"
-ThemeBtnSub.Font = Enum.Font.GothamMedium
-ThemeBtnSub.TextSize = 10
-ThemeBtnSub.TextColor3 = Colors.TextGray
-ThemeBtnSub.TextXAlignment = Enum.TextXAlignment.Left
-
-local CurrentColorPreview = Instance.new("Frame", ThemeWheelBtn)
-CurrentColorPreview.Size = UDim2.new(0, 22, 0, 22)
-CurrentColorPreview.Position = UDim2.new(1, -54, 0.5, -11)
-CurrentColorPreview.BackgroundColor3 = CurrentAccent
-CurrentColorPreview.BorderSizePixel = 0
-ApplyCornerAndStroke(CurrentColorPreview, 11, Color3.fromRGB(255, 255, 255), 0.5)
-
-local DropdownArrow = Instance.new("TextLabel", ThemeWheelBtn)
-DropdownArrow.Size = UDim2.new(0, 18, 0, 18)
-DropdownArrow.Position = UDim2.new(1, -26, 0.5, -9)
-DropdownArrow.BackgroundTransparency = 1
-DropdownArrow.Text = "▼"
-DropdownArrow.Font = Enum.Font.GothamBold
-DropdownArrow.TextSize = 10
-DropdownArrow.TextColor3 = Colors.TextGray
-
--- حاوية عجلة الألوان الدائرية (مخفية افتراضياً)
-local WheelPanel = Instance.new("Frame", SettingsScroll)
-WheelPanel.Size = UDim2.new(1, 0, 0, 165)
-WheelPanel.BackgroundColor3 = Colors.MainBg
-WheelPanel.BorderSizePixel = 0
-WheelPanel.Visible = false
-ApplyCornerAndStroke(WheelPanel, 10, Colors.Border, 0.15)
-
-local wheelOpen = false
-ThemeWheelBtn.MouseButton1Click:Connect(function()
-    wheelOpen = not wheelOpen
-    WheelPanel.Visible = wheelOpen
-    DropdownArrow.Text = wheelOpen and "▲" or "▼"
-end)
-
-local function ApplyThemeColor(newColor)
-    CurrentAccent = newColor
-    CurrentColorPreview.BackgroundColor3 = newColor
-    local darkShade = GetDarkShade(newColor)
-
-    for _, obj in ipairs(AccentObjects.ImageColor) do
-        if obj and obj.Parent then obj.ImageColor3 = newColor end
-    end
-    for _, obj in ipairs(AccentObjects.TextColor) do
-        if obj and obj.Parent then obj.TextColor3 = newColor end
-    end
-    for _, obj in ipairs(AccentObjects.BgColor) do
-        if obj and obj.Parent then obj.BackgroundColor3 = newColor end
-    end
-    for _, obj in ipairs(AccentObjects.DarkBgColor) do
-        if obj and obj.Parent then obj.BackgroundColor3 = darkShade end
-    end
-    for _, obj in ipairs(AccentObjects.StrokeColor) do
-        if obj and obj.Parent then obj.Color = newColor end
-    end
-
-    for _, item in ipairs(TabButtons) do
-        if item.Id == ActiveTabId then
-            item.Icon.ImageColor3 = newColor
-            item.Indicator.BackgroundColor3 = newColor
-        end
-    end
-
-    for _, sw in ipairs(ActiveSwitches) do
-        if sw.GetState() then
-            sw.Bg.BackgroundColor3 = newColor
-        end
-    end
-
-    if nameHidden then NameBadgeTxt.TextColor3 = newColor end
-    if avatarHidden then AvatarBadgeTxt.TextColor3 = newColor end
-end
-
--- عجلة الألوان الدائرية (مصححة الاتجاه 100% لتطابق المؤشر مع اللون المختار)
-local selectedHue, selectedSat, selectedVal = CurrentAccent:ToHSV()
-
-local WheelWrapper = Instance.new("Frame", WheelPanel)
-WheelWrapper.Size = UDim2.new(0, 134, 0, 134)
-WheelWrapper.Position = UDim2.new(0.5, -88, 0.5, -67)
-WheelWrapper.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-WheelWrapper.BorderSizePixel = 0
-ApplyCornerAndStroke(WheelWrapper, 67, Colors.Border, 0.2)
-
-local WheelImage = Instance.new("ImageLabel", WheelWrapper)
-WheelImage.Size = UDim2.new(1, 0, 1, 0)
-WheelImage.BackgroundTransparency = 1
-WheelImage.Image = Icons.ColorWheel
-ApplyCornerAndStroke(WheelImage, 67)
-
-local WheelCursor = Instance.new("Frame", WheelWrapper)
-WheelCursor.Size = UDim2.new(0, 14, 0, 14)
-WheelCursor.AnchorPoint = Vector2.new(0.5, 0.5)
-WheelCursor.BackgroundColor3 = CurrentAccent
-WheelCursor.BorderSizePixel = 0
-WheelCursor.ZIndex = 10
-ApplyCornerAndStroke(WheelCursor, 7, Color3.fromRGB(255, 255, 255), 0)
-
-local CursorCenterDot = Instance.new("Frame", WheelCursor)
-CursorCenterDot.Size = UDim2.new(0, 4, 0, 4)
-CursorCenterDot.AnchorPoint = Vector2.new(0.5, 0.5)
-CursorCenterDot.Position = UDim2.new(0.5, 0, 0.5, 0)
-CursorCenterDot.BackgroundColor3 = Color3.fromRGB(16, 16, 18)
-CursorCenterDot.BorderSizePixel = 0
-CursorCenterDot.ZIndex = 11
-ApplyCornerAndStroke(CursorCenterDot, 2)
-
--- وضع المؤشر في موقعه الافتراضي الصحيح حسب زاوية اللون (0 = يمين، ويزيد باتجاه عقارب الساعة)
-local initAngle = selectedHue * (2 * math.pi)
-local initDist = selectedSat * 67
-WheelCursor.Position = UDim2.new(0.5, math.cos(initAngle) * initDist, 0.5, math.sin(initAngle) * initDist)
-
-local ValueBar = Instance.new("Frame", WheelPanel)
-ValueBar.Size = UDim2.new(0, 18, 0, 130)
-ValueBar.Position = UDim2.new(0.5, 64, 0.5, -65)
-ValueBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-ValueBar.BorderSizePixel = 0
-ApplyCornerAndStroke(ValueBar, 9, Colors.Border, 0.2)
-
-local ValueGrad = Instance.new("UIGradient", ValueBar)
-ValueGrad.Rotation = 90
-ValueGrad.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromHSV(selectedHue, selectedSat, 1)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 15, 18))
-})
-
-local ValueKnob = Instance.new("Frame", ValueBar)
-ValueKnob.Size = UDim2.new(1, 6, 0, 8)
-ValueKnob.AnchorPoint = Vector2.new(0.5, 0.5)
-ValueKnob.Position = UDim2.new(0.5, 0, 1 - selectedVal, 0)
-ValueKnob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-ValueKnob.BorderSizePixel = 0
-ValueKnob.ZIndex = 10
-ApplyCornerAndStroke(ValueKnob, 4, Color3.fromRGB(16, 16, 18), 0)
-
-local function UpdateFromWheelInput(inputPos)
-    local absPos = WheelWrapper.AbsolutePosition
-    local absSize = WheelWrapper.AbsoluteSize
-    local center = absPos + (absSize / 2)
-    local radius = absSize.X / 2
-
-    local offset = Vector2.new(inputPos.X - center.X, inputPos.Y - center.Y)
-    local dist = offset.Magnitude
-    if dist > radius then
-        offset = offset.Unit * radius
-        dist = radius
-    end
-
-    WheelCursor.Position = UDim2.new(0.5, offset.X, 0.5, offset.Y)
-
-    -- حساب الزاوية المباشر المطابق لاتجاه عجلة الألوان (0 عند اليمين = أحمر، ويدور مع عقارب الساعة)
-    local angle = math.atan2(offset.Y, offset.X)
-    if angle < 0 then
-        angle = angle + (2 * math.pi)
-    end
-
-    selectedHue = (angle / (2 * math.pi)) % 1
-    selectedSat = math.clamp(dist / radius, 0, 1)
-
-    local finalColor = Color3.fromHSV(selectedHue, selectedSat, selectedVal)
-    WheelCursor.BackgroundColor3 = finalColor
-    ValueGrad.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromHSV(selectedHue, selectedSat, 1)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 15, 18))
-    })
-    ApplyThemeColor(finalColor)
-end
-
-local function UpdateFromValueInput(inputPos)
-    local absPos = ValueBar.AbsolutePosition
-    local absSize = ValueBar.AbsoluteSize
-    local relY = math.clamp((inputPos.Y - absPos.Y) / absSize.Y, 0, 1)
-
-    ValueKnob.Position = UDim2.new(0.5, 0, relY, 0)
-    selectedVal = math.clamp(1 - relY, 0.15, 1)
-
-    local finalColor = Color3.fromHSV(selectedHue, selectedSat, selectedVal)
-    WheelCursor.BackgroundColor3 = finalColor
-    ApplyThemeColor(finalColor)
-end
-
-WheelWrapper.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        pickingWheel = true
-        UpdateFromWheelInput(input.Position)
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then
-                pickingWheel = false
-            end
-        end)
-    end
-end)
-
-ValueBar.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        pickingValue = true
-        UpdateFromValueInput(input.Position)
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then
-                pickingValue = false
-            end
-        end)
-    end
-end)
-
-UserInputService.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-        if pickingWheel then
-            UpdateFromWheelInput(input.Position)
-        elseif pickingValue then
-            UpdateFromValueInput(input.Position)
-        elseif resizingMode then
-            local delta = input.Position - resizeStartMouse
-            local newW = resizeStartSize.X.Offset
-            local newH = resizeStartSize.Y.Offset
-            if resizingMode == "Right" or resizingMode == "Corner" then
-                newW = math.clamp(resizeStartSize.X.Offset + delta.X, MIN_WIDTH, MAX_WIDTH)
-            end
-            if resizingMode == "Bottom" or resizingMode == "Corner" then
-                newH = math.clamp(resizeStartSize.Y.Offset + delta.Y, MIN_HEIGHT, MAX_HEIGHT)
-            end
-            GhostOutline.Size = UDim2.new(0, newW, 0, newH)
-        elseif input == dragInput and dragging then
-            local delta = input.Position - dragStart
-            GhostOutline.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-        end
-    end
-end)
-
---------------------------------------------------------------------------------
--- بناء أزرار القائمة الجانبية
---------------------------------------------------------------------------------
-for _, tab in ipairs(Tabs) do
-    local btn = Instance.new("TextButton", NavHolder)
-    btn.Size = UDim2.new(1, 0, 0, 36)
-    btn.BackgroundColor3 = Colors.ButtonBg
-    btn.BackgroundTransparency = tab.Active and 0 or 1
-    btn.BorderSizePixel = 0
-    btn.Text = ""
-    ApplyCornerAndStroke(btn, 8)
-
-    local indicator = Instance.new("Frame", btn)
-    indicator.Size = UDim2.new(0, 3, 0, 16)
-    indicator.Position = UDim2.new(0, 0, 0.5, -8)
-    indicator.BackgroundColor3 = CurrentAccent
-    indicator.BorderSizePixel = 0
-    indicator.Visible = tab.Active
-    ApplyCornerAndStroke(indicator, 2)
-
-    local icon = Instance.new("ImageLabel", btn)
-    icon.Size = UDim2.new(0, 16, 0, 16)
-    icon.Position = UDim2.new(0, 11, 0.5, -8)
-    icon.BackgroundTransparency = 1
-    icon.Image = tab.Icon
-    icon.ImageColor3 = tab.Active and CurrentAccent or Colors.TextGray
-
-    local lbl = Instance.new("TextLabel", btn)
-    lbl.Size = UDim2.new(1, -38, 1, 0)
-    lbl.Position = UDim2.new(0, 34, 0, 0)
-    lbl.BackgroundTransparency = 1
-    lbl.Text = tab.Name
-    lbl.Font = Enum.Font.GothamBold
-    lbl.TextSize = 13
-    lbl.TextColor3 = tab.Active and Colors.TextWhite or Colors.TextGray
-    lbl.TextXAlignment = Enum.TextXAlignment.Left
-
-    table.insert(TabButtons, {Btn = btn, Icon = icon, Lbl = lbl, Indicator = indicator, Name = tab.Name, Id = tab.Id})
-
-    btn.MouseButton1Click:Connect(function()
-        ActiveTabId = tab.Id
-        for _, item in ipairs(TabButtons) do
-            item.Btn.BackgroundTransparency = 1
-            item.Indicator.Visible = false
-            item.Lbl.TextColor3 = Colors.TextGray
-            item.Icon.ImageColor3 = Colors.TextGray
-        end
-        btn.BackgroundTransparency = 0
-        indicator.Visible = true
-        indicator.BackgroundColor3 = CurrentAccent
-        lbl.TextColor3 = Colors.TextWhite
-        icon.ImageColor3 = CurrentAccent
-        WelcomeIcon.Image = tab.Icon
-
-        BodyScroll.Visible = (tab.Id == "Home")
-        EggPage.Visible = (tab.Id == "Egg")
-        BloxPage.Visible = (tab.Id == "Blox")
-        SettingsPage.Visible = (tab.Id == "Settings")
-
-        WelcomeHeader.Text = tab.Id == "Home" and "مرحباً بك في مون كات!" or tab.Name
-    end)
-end
-
-SearchInput:GetPropertyChangedSignal("Text"):Connect(function()
-    local q = string.lower(SearchInput.Text)
-    for _, item in ipairs(TabButtons) do
-        item.Btn.Visible = (q == "" or string.find(string.lower(item.Name), q) ~= nil)
-    end
-end)
-
---------------------------------------------------------------------------------
--- تشغيل تسلسل شاشة التحميل
---------------------------------------------------------------------------------
-task.spawn(function()
-    local spinConn
-    local activeSpinner = Step1Icon
-    local pulseT = 0
-
-    spinConn = RunService.RenderStepped:Connect(function(dt)
-        if activeSpinner then
-            activeSpinner.Rotation = (activeSpinner.Rotation + 400 * dt) % 360
-        end
-        pulseT = pulseT + dt * 4
-        LoadLogoStroke.Transparency = 0.1 + math.abs(math.sin(pulseT)) * 0.55
-        Shimmer.Position = UDim2.new((tick() % 1) * 1.4 - 0.2, 0, 0, 0)
-    end)
-
-    TweenService:Create(ProgressFill, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {Size = UDim2.new(0.35, 0, 1, 0)}):Play()
-    for p = 0, 35, 5 do
-        PercentLbl.Text = p .. "%"
-        task.wait(0.06)
-    end
-    activeSpinner = nil
-    Step1Icon.Rotation = 0
-    Step1Icon.Image = Icons.Check
-    Step1Icon.ImageColor3 = CurrentAccent
-
-    activeSpinner = Step2Icon
-    Step2Icon.ImageColor3 = CurrentAccent
-    Step2Lbl.TextColor3 = Colors.TextWhite
-    TweenService:Create(ProgressFill, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {Size = UDim2.new(0.75, 0, 1, 0)}):Play()
-    for p = 40, 75, 5 do
-        PercentLbl.Text = p .. "%"
-        task.wait(0.06)
-    end
-    activeSpinner = nil
-    Step2Icon.Rotation = 0
-    Step2Icon.Image = Icons.Check
-    Step2Icon.ImageColor3 = CurrentAccent
-
-    activeSpinner = Step3Icon
-    Step3Icon.ImageColor3 = CurrentAccent
-    Step3Lbl.TextColor3 = Colors.TextWhite
-    TweenService:Create(ProgressFill, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {Size = UDim2.new(1, 0, 1, 0)}):Play()
-    for p = 80, 100, 5 do
-        PercentLbl.Text = p .. "%"
-        task.wait(0.06)
-    end
-    activeSpinner = nil
-    Step3Icon.Rotation = 0
-    Step3Icon.Image = Icons.Check
-    Step3Icon.ImageColor3 = CurrentAccent
-
-    if spinConn then spinConn:Disconnect() end
-    task.wait(0.25)
-
-    LoaderCard:Destroy()
-    MainFrame.Visible = true
-    ShowBottomToast("مون كات", "تم تحميل الإصدار v3.3 بنجاح.")
-end)
-
---------------------------------------------------------------------------------
--- التحديث الحي لترددات الفريمات والبينق
---------------------------------------------------------------------------------
-local startTime = tick()
-local minFps, maxFps, totalFps, fpsSamples = 999, 0, 0, 0
-local minPing, maxPing, totalPing, pingSamples = 999, 0, 0, 0
-local frameCounter = 0
-local lastGraphTick = tick()
-local lastSecTick = tick()
-
-RunService.RenderStepped:Connect(function()
-    frameCounter = frameCounter + 1
-    local now = tick()
-
-    if now - lastGraphTick >= 0.25 then
-        local dt = now - lastGraphTick
-        local instantFps = math.clamp(math.floor(frameCounter / dt), 1, 240)
-        frameCounter = 0
-        lastGraphTick = now
-
-        if instantFps < minFps then minFps = instantFps end
-        if instantFps > maxFps then maxFps = instantFps end
-        totalFps = totalFps + instantFps
-        fpsSamples = fpsSamples + 1
-        local avgFps = math.floor(totalFps / fpsSamples)
-
-        FpsValue.Text = instantFps .. " fps"
-        FpsMinMax.Text = string.format("أدنى %d  متوسط %d  أعلى %d", minFps, avgFps, maxFps)
-
-        for i = 1, #FpsBars - 1 do
-            FpsBars[i].Size = FpsBars[i + 1].Size
-            FpsBars[i].BackgroundColor3 = FpsBars[i + 1].BackgroundColor3
-        end
-        local fpsHeight = math.clamp(math.floor((instantFps / 60) * 20) + math.random(-2, 3), 5, 25)
-        FpsBars[#FpsBars].Size = UDim2.new(0, 3, 0, fpsHeight)
-        FpsBars[#FpsBars].BackgroundColor3 = instantFps < 45 and Colors.GraphOrange or Colors.GraphGreen
-
-        local rawPing = 60
-        pcall(function()
-            rawPing = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
-        end)
-        if rawPing <= 0 then rawPing = math.random(58, 86) end
-
-        if rawPing < minPing then minPing = rawPing end
-        if rawPing > maxPing then maxPing = rawPing end
-        totalPing = totalPing + rawPing
-        pingSamples = pingSamples + 1
-        local avgPing = math.floor(totalPing / pingSamples)
-
-        PingValue.Text = rawPing .. " ms"
-        PingMinMax.Text = string.format("أدنى %d  متوسط %d  أعلى %d", minPing, avgPing, maxPing)
-
-        for i = 1, #PingBars - 1 do
-            PingBars[i].Size = PingBars[i + 1].Size
-            PingBars[i].BackgroundColor3 = PingBars[i + 1].BackgroundColor3
-        end
-        local pingNormalized = 1 - math.clamp(rawPing / 220, 0.1, 0.85)
-        local pingHeight = math.clamp(math.floor(pingNormalized * 22) + math.random(-2, 3), 5, 25)
-        PingBars[#PingBars].Size = UDim2.new(0, 3, 0, pingHeight)
-        PingBars[#PingBars].BackgroundColor3 = rawPing > 140 and Colors.GraphOrange or Colors.GraphGreen
-    end
-
-    if now - lastSecTick >= 1 then
-        lastSecTick = now
-        local pCount = #Players:GetPlayers() .. "/" .. Players.MaxPlayers
-        PlayersCountLbl.Text = pCount
-        GameNameLbl.Text = GameTitleText
-        SmallGame.Text = GameTitleText
-        GameThumb.Image = GameIconAsset
-        GameDescLbl.Text = GameDescText .. " · " .. pCount .. " لاعبين"
-
-        local elapsed = math.floor(now - startTime)
-        if elapsed < 60 then
-            SessionTimeLbl.Text = elapsed .. "s"
-        else
-            SessionTimeLbl.Text = math.floor(elapsed / 60) .. "m " .. (elapsed % 60) .. "s"
-        end
-    end
-end)
-
+LogoBox.BorderSizePixel = 
